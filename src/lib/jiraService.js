@@ -84,7 +84,7 @@ export async function fetchIssuesByJql(jql, maxResults = 30) {
 export async function getPortfolioOverview(projectKey = '') {
   const jql = projectKey
     ? `project = "${projectKey}" ORDER BY updated DESC`
-    : 'ORDER BY updated DESC';
+    : 'updated >= -365d ORDER BY updated DESC';
 
   const [projects, issues, spaces] = await Promise.all([
     fetchProjects(),

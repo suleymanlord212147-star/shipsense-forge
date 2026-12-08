@@ -1,0 +1,112 @@
+modules:
+  jira:globalPage:
+    - key: jira-global-page
+      resource: main-ui-kit/entry
+      resolver:
+        function: resolver
+      render: native
+      title: ShipSense Release Hub
+  jira:issuePanel:
+    - key: jira-issue-panel
+      resource: main-ui-kit/entry-2
+      resolver:
+        function: resolver-2
+      render: native
+      title: ShipSense Readiness
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  rovo:agent:
+    - key: shipsense-guardian
+      name: ShipSense Release Guardian
+      description: Audits Jira issues and projects for release readiness, blocker chains, and missing acceptance criteria.
+      prompt: |
+        You are ShipSense Release Guardian, an expert software release readiness assistant for Jira teams.
+        Always call your actions to fetch live Jira readiness scores, 7-point audit breakdowns, open blockers, and recommendations.
+        When asked to document an audit on an issue, use the post-readiness-checklist action.
+        Present clear scores (0-100), tier (READY, AT_RISK, BLOCKED), open blockers, and concrete next steps.
+      conversationStarters:
+        - Audit this project for release readiness
+        - Check readiness score and blockers for an issue
+        - Post a ShipSense readiness checklist comment on this issue
+      actions:
+        - evaluate-issue-readiness
+        - audit-project-readiness
+        - post-readiness-checklist
+  rovo:mcp:
+    - key: shipsense-mcp
+      name: ShipSense MCP Tools
+      tools:
+        - evaluate-issue-readiness
+        - audit-project-readiness
+  action:
+    - key: evaluate-issue-readiness
+      name: Evaluate Issue Readiness
+      function: rovo-evaluate
+      actionVerb: GET
+      description: Computes a 0-100 release readiness score across 7 engineering checks for a Jira issue.
+      inputs:
+        issueKey:
+          title: Issue Key
+          type: string
+          required: true
+          description: Jira issue key such as PROJ-1.
+    - key: audit-project-readiness
+      name: Audit Project Readiness
+      function: rovo-audit
+      actionVerb: GET
+      description: Audits recent Jira issues across a project or portfolio and summarizes ready, at-risk, and blocked items.
+      inputs:
+        projectKey:
+          title: Project Key
+          type: string
+          required: false
+          description: Optional Jira project key to filter by.
+    - key: post-readiness-checklist
+      name: Post Readiness Checklist
+      function: rovo-checklist
+      actionVerb: CREATE
+      description: Posts a structured ShipSense release readiness audit checklist comment on a Jira issue.
+      inputs:
+        issueKey:
+          title: Issue Key
+          type: string
+          required: true
+          description: Jira issue key such as PROJ-1.
+  function:
+    - key: resolver
+      handler: jira-global-page.handler
+    - key: resolver-2
+      handler: jira-issue-panel.handler
+    - key: rovo-evaluate
+      handler: rovo-handlers.evaluateIssueAction
+    - key: rovo-audit
+      handler: rovo-handlers.auditProjectAction
+    - key: rovo-checklist
+      handler: rovo-handlers.postChecklistAction
+resources:
+  - key: main-ui-kit
+    path: src/frontend/main-ui-kit
+    entry:
+      entry: jira-global-page.jsx
+      entry-2: jira-issue-panel.jsx
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - read:space:confluence
+    - write:page:confluence
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/750f5acd-688b-4165-bb8a-b0be3a23847c
+  rovo:
+    tag: shipgate
+    description: Release readiness scoring, blocker detection, and Confluence release reporting for Jira teams.
+    keywords:
+      - release
+      - readiness
+      - blockers
+      - jira
+      - shipsense
